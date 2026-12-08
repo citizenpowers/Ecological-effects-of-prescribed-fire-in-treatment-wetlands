@@ -12,6 +12,7 @@ library(visreg)          #didn't work
 library(sjPlot)      
 library(interactions)
 library(performance)
+library(jtools)
 # import data -------------------------------------------------------------
 
 LIMSP_Provisional_Data_Tidy <-read_csv("./Data/LIMSP_Provisional_Data_Tidy.csv")
@@ -27,10 +28,11 @@ mutate(Year=year(`COLLECT_DATE`),Date=as.Date(`COLLECT_DATE`))  %>%
 mutate(DEPTH=if_else(Date=="2026-06-16" & STATION=="Burn_B",0.09,DEPTH) )  
 
 flow_stage_wide <- Flow_and_Stage %>%
+filter(!STATION %in% c("G380E_H","G380B_H","G384C_H","G381B_T","G381E_T")) %>%   
 mutate(Date=as.Date(DAILY_DATE)) %>%
 select(`Flow.way.Location`,Date,`Flow (cfs)`,`Stage (NAVD88 ft)`)  %>%
 group_by(`Flow.way.Location`,Date) %>%
-summarise(`Daily Flow`=sum(`Flow (cfs)`,na.rm=T),`Daily Stage`=sum(`Stage (NAVD88 ft)`,na.rm=T)) %>%
+summarise(`Daily Flow`=sum(`Flow (cfs)`,na.rm=T),`Daily Stage`=mean(`Stage (NAVD88 ft)`,na.rm=T)) %>%
 pivot_wider(names_from=`Flow.way.Location`, values_from = c(`Daily Flow`,`Daily Stage`)) %>%
 select(where(~ !all(is.na(.)))) 
 
@@ -40,8 +42,6 @@ mutate(across(20:25, ~ scale(., center = TRUE, scale = TRUE), .names = "{.col}_c
 mutate(across(26:31, ~ as.numeric(.x))) 
 
 colnames(WQ_flow_stage) <- str_remove_all(colnames(WQ_flow_stage), "\\[|\\]")
-
-
 
 Daily_mean <- WQ_flow_stage  %>%
 filter(is.na(Flag)) %>%  
@@ -55,6 +55,19 @@ rowwise() %>%
 mutate(`Diff_from_daily_mean`=VALUE-`daily mean`)  %>%
 mutate(Burn=if_else(Treatment %in% c("Burn","Burn/Herbicide"),"Yes","No")) %>%
 mutate(Herbicide=if_else(Treatment %in% c("Herbicide","Burn/Herbicide"),"Yes","No"))
+
+Long_term_tidy_fig_data <- Long_term_tidy %>%
+mutate(Year=year(COLLECT_DATE),`Label Date`=ISOdate(3000,month(COLLECT_DATE),day(COLLECT_DATE))) 
+
+Difference_from_daily_mean_fig_data <- Difference_from_daily_mean  %>%
+mutate(Year=year(COLLECT_DATE),`Label Date`=ISOdate(3000,month(COLLECT_DATE),day(COLLECT_DATE))) 
+
+
+
+shared_plot_components<- list(scale_fill_manual(values = c("#56C0BFFF", "#8EE5B0FF", "#F6D25CFF", "#D5752DFF", "#5E1A0AFF")),
+                              scale_color_manual(values = c("#56C0BFFF", "#8EE5B0FF", "#F6D25CFF", "#D5752DFF", "#5E1A0AFF")),
+                              theme_bw(base_size = 16),
+                              theme(axis.text.x = element_text(angle = 45, hjust = 1)))
 
 
 # Distribution of data ----------------------------------------------------
@@ -87,12 +100,15 @@ summary(TP_LM )
 
 TP_LM_int <- lm(VALUE ~ Burn*Herbicide, data = TP_mod_data )   #simple linear model with interaction
 summary(TP_LM_int )
+summ(TP_LM_int )
 
 TP_LM_depth <- lm(VALUE ~ Burn+Herbicide+DEPTH, data = TP_mod_data )   #linear model depth
 summary(TP_LM_depth)
+summ(TP_LM_depth)
 
 TP_mm_RI <- lmer(VALUE ~ Burn+Herbicide  + (1 | STATION), data = TP_mod_data) #mixed effects model with random intercept
-summary(TP_mm)
+summary(TP_mm_RI)
+summ(TP_mm_RI)
 
 TP_mm_RI_RS <- lmer(VALUE ~ Burn*Herbicide  + (1 +Burn| STATION), data = TP_mod_data) #mixed effects model with random intercept and slope
 summary(TP_mm_RI_RS)
@@ -124,17 +140,20 @@ summary(TP_aov)
 #LM 
 Diff_TP_LM <- lm(Diff_from_daily_mean ~ Burn+Herbicide, data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))   #simple linear model
 summary(Diff_TP_LM)
-interact_plot(Diff_TP_LM, pred = Burn, modx = Herbicide)
+summ(Diff_TP_LM)
+cat_plot(Diff_TP_LM, pred = Burn, modx = Herbicide,plot.points = TRUE)
 
 #LM interaction
 Diff_TP_LM_int <- lm(Diff_from_daily_mean ~ Burn*Herbicide, data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))   #simple linear model with interaction
 summary(Diff_TP_LM_int)
+summ(Diff_TP_LM_int)
 r2(Diff_TP_LM_int)
 cat_plot(Diff_TP_LM_int, pred = Burn, modx = Herbicide,interval = TRUE,plot.points = T)
 
 #mixed model with random intercept
 Diff_TP_MM_RI <- lmer(Diff_from_daily_mean ~ Burn+Herbicide + (1 | STATION), data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))
 summary(Diff_TP_MM_RI)
+summ(Diff_TP_MM_RI,confint = TRUE, digits = 3)
 r2(Diff_TP_MM_RI_RS)
 cat_plot(Diff_TP_MM_RI, pred = Burn, modx = Herbicide,geom = "point",interval = TRUE,plot.points = T)
 
@@ -153,36 +172,21 @@ cat_plot(Diff_TP_MM_RI_INT, pred = Burn, modx = Herbicide,geom = "point",interva
 #LM interaction +Depth
 Diff_TP_LM_int_Depth <- lm(Diff_from_daily_mean ~ Burn*Herbicide+DEPTH, data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))   #simple linear model with interaction
 summary(Diff_TP_LM_int_Depth)
+summ(Diff_TP_LM_int_Depth)
 r2(Diff_TP_LM_int_Depth)
 cat_plot(Diff_TP_LM_int_Depth, pred = DEPTH, modx = Burn,interval = TRUE,plot.points = T)
+
 
 #mixed model interaction with random intercept +Depth
 Diff_TP_MM_RI_INT_DEPTH <- lmer(Diff_from_daily_mean ~ Burn*Herbicide*DEPTH+ (1 | STATION), data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))
 summary(Diff_TP_MM_RI_INT_DEPTH)
 r2(Diff_TP_MM_RI_INT_DEPTH)
-cat_plot(Diff_TP_MM_RI_INT_DEPTH, pred = DEPTH, modx = Herbicide, mod2 = Burn,geom = "point",interval = F,plot.points = F,pred.labels=seq(0.01,1,0.01))
+cat_plot(Diff_TP_MM_RI_INT_DEPTH, pred = DEPTH, modx = Herbicide, mod2 = Burn,geom = "point",interval = T,plot.points = T)
 
 AIC(Diff_TP_LM)
 AIC(Diff_TP_MM_RI_INT)
 AIC(Diff_TP_MM_RI_RS)
 AIC(Diff_TP_LM_int)
-# Figures -----------------------------------------------------------------
-
-Long_term_tidy_fig_data <- Long_term_tidy %>%
-mutate(Year=year(COLLECT_DATE),`Label Date`=ISOdate(3000,month(COLLECT_DATE),day(COLLECT_DATE))) 
-
-Difference_from_daily_mean_fig_data <- Difference_from_daily_mean  %>%
-mutate(Year=year(COLLECT_DATE),`Label Date`=ISOdate(3000,month(COLLECT_DATE),day(COLLECT_DATE))) 
-
-
-
-shared_plot_components<- list(scale_fill_manual(values = c("#56C0BFFF", "#8EE5B0FF", "#F6D25CFF", "#D5752DFF", "#5E1A0AFF")),
-                              scale_color_manual(values = c("#56C0BFFF", "#8EE5B0FF", "#F6D25CFF", "#D5752DFF", "#5E1A0AFF")),
-                              theme_bw(base_size = 16),
-                              theme(axis.text.x = element_text(angle = 45, hjust = 1)))
-
-
-
 # QC figures --------------------------------------------------------------
 QC_Data <-  LIMSP_Provisional_Data_Tidy %>%
 filter(`COLLECT_DATE`> "2025-01-01",MATRIX=="DI",TEST_NAME %in% c("TPO4","TDPO4","SRP"))
@@ -202,17 +206,35 @@ facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Date",y=expression(P~Forms~(
 
 ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series.jpeg",width =16, height =9, units = "in")  #presentation size
 
+ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series Manuscript.jpeg",width =8, height =6, units = "in")  #manuscript size
+
+
 #P forms difference from daily mean
 ggplot(filter(Difference_from_daily_mean_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4"),is.na(Flag)),aes(`Label Date`,`Diff_from_daily_mean`,color=Treatment,fill=Treatment,shape=Treatment))+geom_jitter(size=3.5,color="black",shape=21)+
 shared_plot_components+scale_x_datetime(date_labels = "%b",date_breaks = "1 month",expand = expansion(mult = 0.03))+geom_smooth(se=F)+facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Date",y=expression(mu~g/L))+coord_cartesian(ylim = c(-15,15))
 
 ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series Diff_from_daily_mean.jpeg",width =16, height =9, units = "in")  #presentation size
 
+ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series Diff_from_daily_mean manuscript.jpeg",width =8, height =6, units = "in")  #presentation size
 
 
+# Boxplots ----------------------------------------------------------------
+#Boxplots by year 
+ggplot(filter(Long_term_tidy_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4"),is.na(Flag)),aes(Treatment,VALUE,fill=Treatment))+
+  shared_plot_components+geom_boxplot()+
+  facet_grid(Year~TEST_NAME,scales="free_x") +labs(y=expression(P~Forms~(mu~g/L)))
+
+#Boxplots all data
+ggplot(filter(Long_term_tidy_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4"),is.na(Flag)),aes(Treatment,VALUE,fill=Treatment))+
+  shared_plot_components+geom_boxplot()+
+  facet_wrap(~TEST_NAME,scales="free_x",nrow=1) +labs(y=expression(P~Forms~(mu~g/L)))
 # Depth figs --------------------------------------------------
 
-#Depth vs Concentration
+#Depth vs Difference from Concentration
+ggplot(filter(Difference_from_daily_mean_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Stage_Outflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
+shared_plot_components+geom_smooth(se=F)+facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Depth",y=expression(mu~g/L))
+
+#Depth vs Difference from Daily Mean
 ggplot(filter(Difference_from_daily_mean_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Stage_Outflow`,`Diff_from_daily_mean`,color=Treatment,fill=Treatment,shape=Treatment))+
 shared_plot_components+geom_smooth(se=F)+facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Depth",y=expression(mu~g/L))+coord_cartesian(ylim = c(-15,15))
 
@@ -223,21 +245,34 @@ ggplot(Flow_and_Stage,aes(DAILY_DATE,`Stage (NAVD88 ft)`,color=STATION,fill=STAT
 # Flow figs ---------------------------------------------------
 
 #Flow time series all stations
-ggplot(Flow_and_Stage,aes(DAILY_DATE,`Flow (cfs)`,color=SITE,fill=SITE))+geom_line()+geom_point()+facet_wrap(~Flow.way.Location,nrow=3)+
-theme_bw()+facet_wrap(Flow.way.Location~year(DAILY_DATE),nrow=3)
+ggplot(Flow_and_Stage,aes(DAILY_DATE,`Flow (cfs)`,color=SITE,fill=SITE))+geom_line()+geom_point()+facet_wrap(~Flow.way.Location,nrow=3) +theme_bw()
+
+#Flow time series at inflow
+ggplot(Difference_from_daily_mean_fig_data,aes(Date,`Daily Flow_Inflow`,fill="Inflow"))+geom_line()+geom_point() +theme_bw()
+
+#Flow time series at Midflow
+ggplot(Difference_from_daily_mean_fig_data,aes(Date,`Daily Flow_Midflow`,fill="Midflow"))+geom_line()+geom_point() +theme_bw()
+
+#Flow time series at Outflow
+ggplot(Difference_from_daily_mean_fig_data,aes(Date,`Daily Flow_Outflow`,fill="Outflow"))+geom_line()+geom_point() +theme_bw()
+
 
 #flow vs Concentration outflow
-ggplot(filter(WQ_flow_stage,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Flow_Outflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
+ggplot(filter(Difference_from_daily_mean_fig_data,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Flow_Outflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
 geom_point()+geom_smooth(se=F)+facet_wrap(Year~TEST_NAME,nrow=2)+geom_smooth(aes(`Daily Flow_Outflow`,VALUE),color="grey20",fill="grey20",se=F,inherit.aes = F)  +theme_bw()
 
 #flow vs Concentration midlfow
-ggplot(filter(WQ_flow_stage,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Flow_Midflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
-geom_point()+geom_smooth(se=F)+facet_wrap(Year~TEST_NAME,nrow=2) +theme_bw()
+ggplot(filter(Difference_from_daily_mean_fig_data,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Flow_Midflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
+geom_point()+geom_smooth(se=F)+facet_wrap(Year~TEST_NAME,nrow=2) +theme_bw()+geom_smooth(aes(`Daily Flow_Midflow`,VALUE),color="grey20",fill="grey20",se=F,inherit.aes = F)
 
-#flow vs Concentration Inlfow
+#flow vs Concentration Inflow
 ggplot(filter(WQ_flow_stage,TEST_NAME %in% c("DOP","PP","SRP","TPO4")),aes(`Daily Flow_Inflow`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
-geom_point()+geom_smooth(se=F)+facet_wrap(Year~TEST_NAME,nrow=2) +theme_bw()
+geom_point()+geom_smooth(se=F)+facet_wrap(Year~TEST_NAME,nrow=2) +theme_bw()+geom_smooth(aes(`Daily Flow_Inflow`,VALUE),color="grey20",fill="grey20",se=F,inherit.aes = F)
 
+
+
+
+# Flow Weighted -----------------------------------------------------------
 
 
 # Herbicide C vs other Herbicide sites ------------------------------------

@@ -17,277 +17,44 @@ Sonde_Long_Tidy <- read.csv("./Data/Sonde Long Tidy.csv")
 Metabolism_wide <- Sonde_Long_Tidy %>%
 filter(is.na(Flag)) %>% #remove flagged data
 pivot_wider(names_from = "Parameter",values_from = "Value")  %>%
-group_by(Treatment,Site,Date, Hour ) %>%
+group_by(Deployement,Treatment,Site,Date, Hour ) %>%
 summarise(`DO`=mean(`ODO MG/L`,na.rm=T),`pH`=mean(`PH`,na.rm=T),`TEMP °C`=mean(`TEMP °C`,na.rm=T),`SPCOND µS/CM`=mean(`SPCOND µS/CM`,na.rm=T)) %>%   #Sonde parameters averaged by hour
-mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz = ""),Date=as.Date(Date, tz = "America/New_York")) %>%
+mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz = ""),Date=as.Date(Date, tz = "UTC")) %>%
 mutate(Sunrise=sunriset(matrix(c(-80.6784,26.3752 ), nrow = 1),`Date Time`,direction='sunrise',POSIXct.out=TRUE)$time) %>%            #Sunrise time
 mutate(Sunset=sunriset(matrix(c(-80.6784,26.3752 ), nrow = 1),`Date Time`,direction='sunset',POSIXct.out=TRUE)$time) %>%              #Sunset time
 mutate(Dayfraction=(Sunset-Sunrise)/24) %>%                                                                                           #Fraction of day that is daytime
 mutate(`Daytime`=if_else(`Date Time`>Sunrise &`Date Time`<Sunset,1,NA))   %>%                                                         # Is daytime 
 mutate(`Nighttime`=if_else(`Date Time`< Sunrise |`Date Time`> Sunset,1,NA)) %>%                                                       # Is Nighttime
-mutate(Day=case_when(`Date Time` > as.POSIXct("2026-07-15 06:39:37") & `Date Time` < as.POSIXct("2026-07-16 06:40:06")  ~ "Day 1",    #categorize days by continuous periods of night and daylight rather than by date
-                     `Date Time` > as.POSIXct("2026-07-16 06:40:06") & `Date Time` < as.POSIXct("2026-07-17 06:40:35")  ~ "Day 2",
-                     `Date Time` > as.POSIXct("2026-07-17 06:40:35") & `Date Time` < as.POSIXct("2026-07-18 06:41:05")  ~ "Day 3",
-                     `Date Time` > as.POSIXct("2026-07-18 06:41:05") & `Date Time` < as.POSIXct("2026-07-19 06:41:34")  ~ "Day 4",
-                     `Date Time` > as.POSIXct("2026-07-19 06:41:34") & `Date Time` < as.POSIXct("2026-07-20 06:42:04")  ~ "Day 5",
-                     `Date Time` > as.POSIXct("2026-07-20 06:42:04") & `Date Time` < as.POSIXct("2026-07-21 06:42:34")  ~ "Day 6",
-                     `Date Time` > as.POSIXct("2026-07-21 06:42:34") & `Date Time` < as.POSIXct("2026-07-22 06:43:04")  ~ "Day 7",
+mutate(Day=case_when(`Date Time` > as.POSIXct("2026-07-15 06:39:37") & `Date Time` < as.POSIXct("2026-07-16 06:40:06")  ~ NA,    #categorize days by continuous periods of night and daylight rather than by date
+                     `Date Time` > as.POSIXct("2026-07-16 06:40:06") & `Date Time` < as.POSIXct("2026-07-17 06:40:35")  ~ "Day 1",
+                     `Date Time` > as.POSIXct("2026-07-17 06:40:35") & `Date Time` < as.POSIXct("2026-07-18 06:41:05")  ~ "Day 2",
+                     `Date Time` > as.POSIXct("2026-07-18 06:41:05") & `Date Time` < as.POSIXct("2026-07-19 06:41:34")  ~ "Day 3",
+                     `Date Time` > as.POSIXct("2026-07-19 06:41:34") & `Date Time` < as.POSIXct("2026-07-20 06:42:04")  ~ "Day 4",
+                     `Date Time` > as.POSIXct("2026-07-20 06:42:04") & `Date Time` < as.POSIXct("2026-07-21 06:42:34")  ~ "Day 5",
+                     `Date Time` > as.POSIXct("2026-07-21 06:42:34") & `Date Time` < as.POSIXct("2026-07-22 06:43:04")  ~ "Day 6",
+                     `Date Time` > as.POSIXct("2026-11-18 06:43:49") & `Date Time` < as.POSIXct("2026-11-19 06:44:34")  ~ NA,
+                     `Date Time` > as.POSIXct("2026-11-19 06:44:34") & `Date Time` < as.POSIXct("2026-11-20 06:45:18")  ~ "Day 1",
+                     `Date Time` > as.POSIXct("2026-11-20 06:45:18") & `Date Time` < as.POSIXct("2026-11-21 06:46:03")  ~ "Day 2",
+                     `Date Time` > as.POSIXct("2026-11-21 06:46:03") & `Date Time` < as.POSIXct("2026-11-22 06:46:48")  ~ "Day 3",
+                     `Date Time` > as.POSIXct("2026-11-22 06:46:48") & `Date Time` < as.POSIXct("2026-11-23 06:47:33")  ~ "Day 4",
+                     `Date Time` > as.POSIXct("2026-11-23 06:47:33") & `Date Time` < as.POSIXct("2026-11-24 06:48:18")  ~ "Day 5",
+                     `Date Time` > as.POSIXct("2026-11-24 06:48:18") & `Date Time` < as.POSIXct("2026-11-25 06:49:03")  ~ "Day 6",
+                     `Date Time` > as.POSIXct("2026-11-25 06:49:03") & `Date Time` < as.POSIXct("2026-11-26 06:49:48")  ~ "Day 7",
+                     `Date Time` > as.POSIXct("2026-11-26 06:49:48") & `Date Time` < as.POSIXct("2026-11-27 06:50:33")  ~ "Day 8",
+                     `Date Time` > as.POSIXct("2026-11-27 06:50:33") & `Date Time` < as.POSIXct("2026-11-28 06:51:18")  ~ "Day 9",
+                     `Date Time` > as.POSIXct("2026-11-28 06:51:18") & `Date Time` < as.POSIXct("2026-11-29 06:52:02")  ~ "Day 10",
+                     `Date Time` > as.POSIXct("2026-11-29 06:52:02") & `Date Time` < as.POSIXct("2026-11-30 06:52:46")  ~ "Day 11",
+                     `Date Time` > as.POSIXct("2026-11-30 06:52:46") & `Date Time` < as.POSIXct("2026-12-01 06:53:31")  ~ "Day 12",
        .default = NA)) %>%
-filter(`Date Time`>=  "2026-07-16 07:30:00",`Date Time`<="2026-07-22 06:30:00")                                                      #include complete days only
+filter(!is.na(Day))                                                      #include complete days only
 
 #Model data
 WNDS_Rotenberger <- read.csv("./Data/WNDS Rotenberger.csv",  skip = 34)
 
 
-#create function to calculate GPP,R,NAP
-Wetland_metabolism <- function(Sonde_DF,Weather_DF,Mixing_Depth,Wind_factor) {
-  
-    Weather_DF_tidy <- Weather_DF %>%
-    mutate(`Date Time`=ymd_hms(TIMESTAMP)) %>%
-    filter(`Date Time`>"2026-07-14 14:15:00",`Date Time`<"2026-07-23 14:15:00") %>%
-    mutate(Date=as.Date(`Date Time`, tz = "GMT"),Hour=hour(`Date Time`)) %>%
-    group_by(Date,Hour) %>%
-    summarise(`Wind 10m`=mean(VALUE,na.rm=T)) %>%    #calculate average hourly wind speed 
-    mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "America/New_York")) %>%
-    select(`Date Time`,`Wind 10m`)
-    
-    #join wind data with metabolism data
-    DF1 <- Sonde_DF %>% 
-    mutate(`Water Depth`=0.5) %>%
-    mutate(Salinity= 0.00064*`SPCOND µS/CM`,Kelvin=`TEMP °C`+273.15) %>%  # Is this approximate method of Salinity calculation good enough compared to PSS-78? Test calculation resulted in 0.02 ppt difference.
-    mutate(`C(ml O2/L)`=(-173.4292+249.6339*(100/Kelvin))+143.3483*log(Kelvin/100)-21.8492*(Kelvin/100)+ Salinity*(-.033096+0.014259*(Kelvin/100)-0.0017*(Kelvin/100)^2)) %>% #Oxygen sat equation correctly matches source Weiss 1970 
-    mutate(`O2 Sat`=exp(`C(ml O2/L)`)*1.423) %>%
-    mutate(`Schmidt Number`=1800.6-120.1*(`TEMP °C`)+3.7818*(`TEMP °C`)^2-0.0476*(`TEMP °C`)^3) %>%
-    left_join(Weather_DF_tidy, by=c("Date","Date Time")) %>%
-    mutate(`Wind 10m`=`Wind 10m`*0.44704*Wind_factor) %>%                                                                                                                                 #convert mph to meter per sec  
-    mutate(`Wind 1m`=`Wind 10m`/((1^-0.15)*1.4125)) %>%                                                                                                                       #calculate wind at 1m (will update with actual measured wind data)
-    mutate(k600=(2.07+.215*`Wind 10m`^1.7)/100)  %>%                                                                                                                          #calculate k600
-    mutate(k=k600*(`Schmidt Number`/600)^-.5)  %>%                                                                                                                            #calculate piston velocity
-    mutate(`F(g O2 m^-2 h^-1)`=k*(`O2 Sat`-`DO`))  %>%                                                                                                                        #Gas Flux EQ matches Smith 1985 reference  
-    ungroup() %>%
-    mutate(`Change in O2`=DO-lag(DO))  %>%                                                                                                                                    #calculate change in O2
-    mutate(`Change in O2 (Lag DO -DO)`=lag(DO)-DO)  %>% 
-    mutate(`NAP Hourly`=`Change in O2`-`F(g O2 m^-2 h^-1)`/`Mixing_Depth`) %>%                                                                                                             #O2 change minus gas exchange/mixing depth
-    group_by(Day,Site,Daytime) %>%
-    mutate(`NAP Daytime 1`=mean(`NAP Hourly`,na.rm=T)*Daytime) %>%
-    group_by(Day,Site) %>%
-    mutate(`mean Daily change in O2`=mean(`Change in O2`,na.rm=T))  %>%                     #check daily average change in 02
-    mutate(`NAP Daytime 2`=mean(`NAP Daytime 1`,na.rm=T)) %>% #Changed 'NEP Daytime 1' to 'NAP Daytime 1'
-    mutate(`NAP Daytime`=mean(`NAP Daytime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) %>% #Changed 'NEP Daytime 2' to 'NAP Daytime 2'
-    group_by(Day,Site,Nighttime) %>%
-    mutate(`R Nighttime 1`=mean(`NAP Hourly`,na.rm=T)*Nighttime) %>%  # PROBLEM - many negative R values, which isn't physically possible 
-    group_by(Day,Site) %>%
-    mutate(`R Nighttime 2`=mean(`R Nighttime 1`,na.rm=T)) %>%
-    mutate(`R Daytime`=mean(`R Nighttime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) %>%
-    mutate(`R Day`=mean(`R Nighttime 2`,na.rm=T)*24) %>%
-    mutate(GPP=`NAP Daytime`+`R Daytime`) %>% # PROBLEM - many negative GPP values, which isn't physically possible 
-    mutate(NAP=GPP-`R Day`) %>%#Is this supposed to be NEP? not NAP
-    mutate(`GPP/R Ratio`=GPP/`R Day`)
-}  
-
-Metabolism_mixing_depths   <-   bind_rows(mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.25,1),`Mixing Depth`="0.25m"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.5,1),`Mixing Depth`="0.5m"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,1,1),`Mixing Depth`="1m"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,2,1),`Mixing Depth`="2m"))
-
-Metabolism_wind_factor  <-   bind_rows(mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.25,.5),`Mixing Depth`="1",`Wind Factor`="0.5x"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.5,1),`Mixing Depth`="1",`Wind Factor`="1x"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,1,2),`Mixing Depth`="1",`Wind Factor`="2x"),
-                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,2,4),`Mixing Depth`="1",`Wind Factor`="4x"))
-
-
-# Visualize Different Mixing Depths---------------------------------------------------
-Date_lines <- as.POSIXct(c("2026-07-16 00:00:00", "2026-07-17 00:00:00", "2026-07-18 00:00:00","2026-07-19 00:00:00","2026-07-20 00:00:00","2026-07-21 00:00:00","2026-07-22 00:00:00"))
-
-#Gas exchange
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`F(g O2 m^-2 h^-1)` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#change in O2
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`Change in O2` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#NAP hourly with DO time series with start and end of each day marked
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP Hourly` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#NAP daytime with DO time series with start and end of each day marked
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP Daytime` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#Respiration daytime
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`R Daytime` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#Respiration average per day
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`R Day` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#GPP 
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`GPP` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-#geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#GPP to R ratio 
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`GPP/R Ratio` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+coord_cartesian(ylim=c(-5,5))+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-
-#NAP
-ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-Metabolism_mixing_depths_Summary_Stats <- Metabolism_mixing_depths %>% group_by(Site,`Mixing Depth`) %>% 
-summarise(`Records`=sum(!is.na(`NAP`)),`Days`=`Records`/24, `Gas Exchange`=mean(`F(g O2 m^-2 h^-1)`,na.rm=T),`Hourly NAP`=mean(`NAP Hourly`,na.rm=T),
-          `NAP Daytime`=mean(`NAP Daytime`,na.rm=T),`R daytime`=mean(`R Daytime`,na.rm=T),`R day`=mean(`R Day`,na.rm=T),`GPP`=mean(`GPP`,na.rm=T),`NAP`=mean(`NAP`,na.rm=T))
-
-Metabolism_mixing_depths_Summary_Stats_Long <- Metabolism_mixing_depths_Summary_Stats %>% pivot_longer(names_to = "Parameter",values_to = "Value",5:11)
-
-ggplot(Metabolism_mixing_depths_Summary_Stats_Wide,aes(" ",Value ,fill=`Parameter`))+facet_grid(`Mixing Depth`~Site)+geom_point(shape=21,size=4)+theme_bw()+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)
-
-
-# Visualize different wind factors ----------------------------------------
-
-#Gas exchange
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`F(g O2 m^-2 h^-1)` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-
-
-#NAP with DO time series with start and end of each day marked
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`NAP Hourly` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#NAP Day
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`NAP` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-
-#GPP 
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`GPP` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#GPP to R ratio 
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`GPP/R Ratio` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  geom_point(shape=21,color="black")+theme_bw()+coord_cartesian(ylim=c(-5,5))+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-#Respiration
-ggplot(Metabolism_wind_factor ,aes(`Date Time`,`Day R` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
-  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
-  geom_point(shape=21,color="black")+theme_bw()+
-  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
-  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
-  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
-  geom_line(aes(`Date Time`,DO,color=Site))+
-  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
-
-
-
-
-
-
-
-
 # Step 1.) Depth of mixing layer ------------------------------------------
 #Calculate from the water column depth of the site
-Metabolism_wide <- DF %>% 
+Metabolism_wide <- Metabolism_wide %>% 
 mutate(`Water Depth`=0.5) #placeholder use field measurements  
 
 
@@ -314,16 +81,16 @@ WNDS_Rotenberger <- read.csv("./Data/WNDS Rotenberger.csv",  skip = 34)
 #tidy weather data 
 WNDS_Rotenberger_tidy <- WNDS_Rotenberger %>%
 mutate(`Date Time`=ymd_hms(TIMESTAMP)) %>% 
-filter(`Date Time`>"2026-07-14 14:15:00",`Date Time`<"2026-07-23 14:15:00") %>%
-mutate(Date=as.Date(`Date Time`, tz = "GMT"),Hour=hour(`Date Time`)) %>%
+mutate(Date=as.Date(`Date Time`, tz = "UTC"),Hour=hour(`Date Time`)) %>%
 group_by(Date,Hour) %>%
 summarise(`Wind 10m`=mean(VALUE,na.rm=T)) %>%    #calculate average hourly wind speed 
-mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "America/New_York")) %>%
+mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "UTC")) %>%
+ungroup() %>%  
 select(`Date Time`,`Wind 10m`)
 
 #join wind data with metabolism data
 Metabolism_wide <- Metabolism_wide %>%
-left_join(WNDS_Rotenberger_tidy, by=c("Date","Date Time")) %>%
+left_join(WNDS_Rotenberger_tidy, by=c("Date Time")) %>%
 mutate(`Wind 10m`=`Wind 10m`*0.44704) %>%      #convert mph to meter per sec  
 mutate(`Wind 1m`=`Wind 10m`/((1^-0.15)*1.4125))  #calculate wind at 1m (will update with actual measured wind data)
 
@@ -348,18 +115,18 @@ mutate(`NAP Hourly`=`Change in O2`-`F(g O2 m^-2 h^-1)`/1)
 
 # Step 9.) Calculate daytime NAP ------------------------------------------
 Metabolism_wide <- Metabolism_wide %>% 
-group_by(Day,Site,Daytime) %>%
+group_by(Deployement, Day,Site,Daytime) %>%
 mutate(`NAP Daytime 1`=mean(`NAP Hourly`,na.rm=T)*Daytime) %>%
 group_by(Day,Site) %>%
-mutate(`NAP Daytime 2`=mean(`NAP Daytime 1`,na.rm=T)) %>% #Changed 'NEP Daytime 1' to 'NAP Daytime 1'
+mutate(Deployement,`NAP Daytime 2`=mean(`NAP Daytime 1`,na.rm=T)) %>% #Changed 'NEP Daytime 1' to 'NAP Daytime 1'
 mutate(`Daily NAP`=mean(`NAP Daytime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) #Changed 'NEP Daytime 2' to 'NAP Daytime 2'
 
 
 # Step 10.) Calculate Respiration -----------------------------------------
 Metabolism_wide <- Metabolism_wide %>% 
-group_by(Day,Site,Daytime) %>%
+group_by(Deployement,Day,Site,Daytime) %>%
 mutate(`R Nighttime 1`=mean(`NAP Hourly`,na.rm=T)*if_else(is.na(Daytime),1,NA)) %>%  # PROBLEM - many negative R values, which isn't physically possible 
-group_by(Day,Site) %>%
+group_by(Deployement,Day,Site) %>%
 mutate(`R Nighttime 2`=mean(`R Nighttime 1`,na.rm=T)) %>%
 mutate(`Daytime R`=mean(`R Nighttime 2`,na.rm=T)*mean(1-as.numeric(Dayfraction),na.rm=T)*24) %>%
 mutate(`Day R`=mean(`R Nighttime 2`,na.rm=T)*24)
@@ -382,13 +149,20 @@ mutate(NAP=GPP-`Day R`) #Is this supposed to be NEP? not NAP
 
 # Daily stats -------------------------------------------------------------
 Daily_metabolism <- Metabolism_wide %>% 
-group_by(Treatment,Site,Date) %>%
-filter(Date >"2026-07-15",Date<"2026-07-22")  %>%
+group_by(Deployement,Treatment,Site,Date) %>%
 summarise(n(),NAP=mean(`NAP`,na.rm=T),GPP=mean(`GPP`,na.rm=T))  
 colnames(Metabolism_wide)
 Metabolism_wide
 
 # Visualize ---------------------------------------------------------------
+
+#Deployment 1 vs Deployment 2 daily NAP 
+ggplot(Daily_metabolism,aes(Treatment,NAP,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
+
+#Deployment 1 vs Deployment 2 daily NAP 
+ggplot(Daily_metabolism,aes(Treatment,GPP,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
+
+
 
 #Times series Dayfraction
 ggplot(Metabolism_wide,aes(`Date Time`,`Dayfraction`,color=Treatment,fill=Treatment))+
@@ -403,15 +177,17 @@ ggplot(Metabolism_wide,aes(`Date Time`,`F(g O2 m^-2 h^-1)`,color=Treatment,fill=
 geom_point(shape=21)+theme_bw()+geom_smooth(span=.1)+
 scale_x_datetime(date_breaks="4 hours",date_labels="%I%p")
 
+#Time series DO by site
+ggplot(Metabolism_wide,aes(`Date Time`,DO,color=Site,fill=Site))+geom_point()+theme_bw()+facet_wrap(~Deployement,scales = "free_x")
 
 #Time series NAP by site
-ggplot(Daily_metabolism,aes(`Date`,NAP,color=Site,fill=Site))+geom_point(shape=21)+theme_bw()
+ggplot(Daily_metabolism,aes(`Date`,NAP,color=Site,fill=Site))+geom_boxplot()+theme_bw()+facet_wrap(~Deployement,scales = "free_x")
 
 #Boxplot daily NEP by treatment
-ggplot(Daily_metabolism,aes(Site,NAP,fill=Site))+geom_boxplot(color="black")+theme_bw() # WHy is this plotting NAP?
+ggplot(Daily_metabolism,aes(Site,NAP,fill=Site))+geom_boxplot(color="black")+theme_bw()+facet_wrap(~Deployement,scales = "free_x") # WHy is this plotting NAP?
 
 #boxplot daily GPP by site
-ggplot(Daily_metabolism,aes(Site,GPP,fill=Site))+geom_boxplot(color="black")+theme_bw()
+ggplot(Daily_metabolism,aes(Site,GPP,fill=Site))+geom_boxplot(color="black")+theme_bw()+facet_wrap(~Deployement,scales = "free_x")
 
 #boxplot daily GPP by treatment
 ggplot(Daily_metabolism,aes(Treatment,GPP,fill=Treatment))+geom_boxplot(color="black")+theme_bw()
@@ -462,7 +238,7 @@ metab_model <- function(x) {
   })
 }
 
-# Equation functionsm ----------------------------------
+# Equation functions ----------------------------------
 
 # O2 saturation
 o2sat_weiss70 <- function(T_C){
@@ -601,3 +377,252 @@ round(rbind(mu = mu, mu_star = mu_star, sigma = sigma), 3)
 plot(sa_base6)
 barplot(mu_star, las = 2, main = expression(mu*~"(importance)"))
 barplot(sigma, las = 2, main = expression(sigma~"(nonlinearity/interactions)"))
+
+# Wetland metabolism in function form --------------------------------------
+
+
+#create function to calculate GPP,R,NAP
+Wetland_metabolism <- function(Sonde_DF,Weather_DF,Mixing_Depth,Wind_factor) {
+  
+  Weather_DF_tidy <- Weather_DF %>%
+    mutate(`Date Time`=ymd_hms(TIMESTAMP)) %>%
+    filter(`Date Time`>"2026-07-14 14:15:00",`Date Time`<"2026-07-23 14:15:00") %>%
+    mutate(Date=as.Date(`Date Time`, tz = "GMT"),Hour=hour(`Date Time`)) %>%
+    group_by(Date,Hour) %>%
+    summarise(`Wind 10m`=mean(VALUE,na.rm=T)) %>%    #calculate average hourly wind speed 
+    mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "America/New_York")) %>%
+    select(`Date Time`,`Wind 10m`)
+  
+  #join wind data with metabolism data
+  DF1 <- Sonde_DF %>% 
+    mutate(`Water Depth`=0.5) %>%
+    mutate(Salinity= 0.00064*`SPCOND µS/CM`,Kelvin=`TEMP °C`+273.15) %>%  # Is this approximate method of Salinity calculation good enough compared to PSS-78? Test calculation resulted in 0.02 ppt difference.
+    mutate(`C(ml O2/L)`=(-173.4292+249.6339*(100/Kelvin))+143.3483*log(Kelvin/100)-21.8492*(Kelvin/100)+ Salinity*(-.033096+0.014259*(Kelvin/100)-0.0017*(Kelvin/100)^2)) %>% #Oxygen sat equation correctly matches source Weiss 1970 
+    mutate(`O2 Sat`=exp(`C(ml O2/L)`)*1.423) %>%
+    mutate(`Schmidt Number`=1800.6-120.1*(`TEMP °C`)+3.7818*(`TEMP °C`)^2-0.0476*(`TEMP °C`)^3) %>%
+    left_join(Weather_DF_tidy, by=c("Date","Date Time")) %>%
+    mutate(`Wind 10m`=`Wind 10m`*0.44704*Wind_factor) %>%                                                                                                                                 #convert mph to meter per sec  
+    mutate(`Wind 1m`=`Wind 10m`/((1^-0.15)*1.4125)) %>%                                                                                                                       #calculate wind at 1m (will update with actual measured wind data)
+    mutate(k600=(2.07+.215*`Wind 10m`^1.7)/100)  %>%                                                                                                                          #calculate k600
+    mutate(k=k600*(`Schmidt Number`/600)^-.5)  %>%                                                                                                                            #calculate piston velocity
+    mutate(`F(g O2 m^-2 h^-1)`=k*(`O2 Sat`-`DO`))  %>%                                                                                                                        #Gas Flux EQ matches Smith 1985 reference  
+    ungroup() %>%
+    mutate(`Change in O2`=DO-lag(DO))  %>%                                                                                                                                    #calculate change in O2
+    mutate(`Change in O2 (Lag DO -DO)`=lag(DO)-DO)  %>% 
+    mutate(`NAP Hourly`=`Change in O2`-`F(g O2 m^-2 h^-1)`/`Mixing_Depth`) %>%                                                                                                             #O2 change minus gas exchange/mixing depth
+    group_by(Day,Site,Daytime) %>%
+    mutate(`NAP Daytime 1`=mean(`NAP Hourly`,na.rm=T)*Daytime) %>%
+    group_by(Day,Site) %>%
+    mutate(`mean Daily change in O2`=mean(`Change in O2`,na.rm=T))  %>%                     #check daily average change in 02
+    mutate(`NAP Daytime 2`=mean(`NAP Daytime 1`,na.rm=T)) %>% #Changed 'NEP Daytime 1' to 'NAP Daytime 1'
+    mutate(`NAP Daytime`=mean(`NAP Daytime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) %>% #Changed 'NEP Daytime 2' to 'NAP Daytime 2'
+    group_by(Day,Site,Nighttime) %>%
+    mutate(`R Nighttime 1`=mean(`NAP Hourly`,na.rm=T)*Nighttime) %>%  # PROBLEM - many negative R values, which isn't physically possible 
+    group_by(Day,Site) %>%
+    mutate(`R Nighttime 2`=mean(`R Nighttime 1`,na.rm=T)) %>%
+    mutate(`R Daytime`=mean(`R Nighttime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) %>%
+    mutate(`R Day`=mean(`R Nighttime 2`,na.rm=T)*24) %>%
+    mutate(GPP=`NAP Daytime`+`R Daytime`) %>% # PROBLEM - many negative GPP values, which isn't physically possible 
+    mutate(NAP=GPP-`R Day`) %>%#Is this supposed to be NEP? not NAP
+    mutate(`GPP/R Ratio`=GPP/`R Day`)
+}  
+
+Metabolism_mixing_depths   <-   bind_rows(mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.25,1),`Mixing Depth`="0.25m"),
+                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.5,1),`Mixing Depth`="0.5m"),
+                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,1,1),`Mixing Depth`="1m"),
+                                          mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,2,1),`Mixing Depth`="2m"))
+
+Metabolism_wind_factor  <-   bind_rows(mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.25,.5),`Mixing Depth`="1",`Wind Factor`="0.5x"),
+                                       mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,.5,1),`Mixing Depth`="1",`Wind Factor`="1x"),
+                                       mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,1,2),`Mixing Depth`="1",`Wind Factor`="2x"),
+                                       mutate(Wetland_metabolism(Metabolism_wide,WNDS_Rotenberger,2,4),`Mixing Depth`="1",`Wind Factor`="4x"))
+
+
+# Visualize Different Mixing Depths using wetland metabolism function-----------------------------------------------
+Date_lines <- as.POSIXct(c("2026-07-16 00:00:00", "2026-07-17 00:00:00", "2026-07-18 00:00:00","2026-07-19 00:00:00","2026-07-20 00:00:00","2026-07-21 00:00:00","2026-07-22 00:00:00"))
+
+#Gas exchange
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`F(g O2 m^-2 h^-1)` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#change in O2
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`Change in O2` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#NAP hourly with DO time series with start and end of each day marked
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP Hourly` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#NAP daytime with DO time series with start and end of each day marked
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP Daytime` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#Respiration daytime
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`R Daytime` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#Respiration average per day
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`R Day` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#GPP 
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`GPP` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#GPP to R ratio 
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`GPP/R Ratio` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+coord_cartesian(ylim=c(-5,5))+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+
+#NAP
+ggplot(Metabolism_mixing_depths,aes(`Date Time`,`NAP` ,fill=`Mixing Depth`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+Metabolism_mixing_depths_Summary_Stats <- Metabolism_mixing_depths %>% group_by(Site,`Mixing Depth`) %>% 
+  summarise(`Records`=sum(!is.na(`NAP`)),`Days`=`Records`/24, `Gas Exchange`=mean(`F(g O2 m^-2 h^-1)`,na.rm=T),`Hourly NAP`=mean(`NAP Hourly`,na.rm=T),
+            `NAP Daytime`=mean(`NAP Daytime`,na.rm=T),`R daytime`=mean(`R Daytime`,na.rm=T),`R day`=mean(`R Day`,na.rm=T),`GPP`=mean(`GPP`,na.rm=T),`NAP`=mean(`NAP`,na.rm=T))
+
+Metabolism_mixing_depths_Summary_Stats_Long <- Metabolism_mixing_depths_Summary_Stats %>% pivot_longer(names_to = "Parameter",values_to = "Value",5:11)
+
+ggplot(Metabolism_mixing_depths_Summary_Stats_Wide,aes(" ",Value ,fill=`Parameter`))+facet_grid(`Mixing Depth`~Site)+geom_point(shape=21,size=4)+theme_bw()+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)
+
+
+# Visualize different wind factors using wetland metabolism function----------------------------------------
+
+#Gas exchange
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`F(g O2 m^-2 h^-1)` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+
+
+#NAP with DO time series with start and end of each day marked
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`NAP Hourly` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#NAP Day
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`NAP` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+
+#GPP 
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`GPP` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#GPP to R ratio 
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`GPP/R Ratio` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  geom_point(shape=21,color="black")+theme_bw()+coord_cartesian(ylim=c(-5,5))+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+#Respiration
+ggplot(Metabolism_wind_factor ,aes(`Date Time`,`Day R` ,fill=`Wind Factor`))+facet_wrap(~Site,nrow=4)+
+  #geom_point(aes(`Date Time`,`NAP Daytime 1` ,fill=`Mixing Depth`),shape=22)+
+  geom_point(shape=21,color="black")+theme_bw()+
+  #geom_vline(xintercept = Date_lines, color = "black", linetype = "dashed", linewidth = .5)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunrise)), color = "green", linetype = "dashed", linewidth = .75)+
+  geom_vline(aes(xintercept = as.POSIXct(Sunset)), color = "orange", linetype = "dashed", linewidth = .75)+
+  geom_hline(yintercept = 0, color = "black", linewidth = .75)+
+  geom_line(aes(`Date Time`,DO,color=Site))+
+  scale_x_datetime(date_breaks="24 hours",date_labels="%a")
+
+
+
+
+
+
+
