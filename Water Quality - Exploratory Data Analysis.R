@@ -7,8 +7,8 @@ library(lme4)
 library(rstatix)
 library(performance)
 library(lmerTest)   #calculates approximate p-values
-library(marginaleffects) #didn't work
-library(visreg)          #didn't work
+#library(marginaleffects) #didn't work
+#library(visreg)          #didn't work
 library(sjPlot)      
 library(interactions)
 library(performance)
@@ -149,12 +149,13 @@ summary(Diff_TP_LM_int)
 summ(Diff_TP_LM_int)
 r2(Diff_TP_LM_int)
 cat_plot(Diff_TP_LM_int, pred = Burn, modx = Herbicide,interval = TRUE,plot.points = T)
+tidy(Diff_TP_LM_int, conf.int = TRUE)
 
 #mixed model with random intercept
 Diff_TP_MM_RI <- lmer(Diff_from_daily_mean ~ Burn+Herbicide + (1 | STATION), data = filter(Difference_from_daily_mean,TEST_NAME=="TPO4"))
 summary(Diff_TP_MM_RI)
 summ(Diff_TP_MM_RI,confint = TRUE, digits = 3)
-r2(Diff_TP_MM_RI_RS)
+r2(Diff_TP_MM_RI)
 cat_plot(Diff_TP_MM_RI, pred = Burn, modx = Herbicide,geom = "point",interval = TRUE,plot.points = T)
 
 # Random intercept and random slope
@@ -201,10 +202,10 @@ scale_color_paletteer_d("nbapalettes::heat_vice")+labs(y="Concentration (mg/L)")
 
 #P forms  post-burn
 ggplot(filter(Long_term_tidy_fig_data ,TEST_NAME %in% c("DOP","PP","SRP","TPO4"),is.na(Flag)),aes(`Label Date`,VALUE,color=Treatment,fill=Treatment,shape=Treatment))+
-shared_plot_components+scale_x_datetime(date_labels = "%b",date_breaks = "1 month",expand = expansion(mult = 0.03))+geom_smooth(se=F)+geom_jitter(size=3.5,color="black",shape=21)+
-facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Date",y=expression(P~Forms~(mu~g/L)))
+shared_plot_components+scale_x_datetime(date_labels = "%b",date_breaks = "1 month",expand = expansion(mult = 0.03))+geom_jitter(size=3.5,color="black",shape=21)+geom_smooth(se=F)+
+facet_grid(Year~TEST_NAME,scales="free_x") +labs(x="Month",y=expression(P~Forms~(mu~g/L)))+theme_bw(base_size = 16)+theme(legend.position = "bottom")
 
-ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series.jpeg",width =16, height =9, units = "in")  #presentation size
+ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series.jpeg",width =12, height =7, units = "in")  #presentation size
 
 ggsave(plot = last_plot()  ,filename="./Figures/P Forms Time Series Manuscript.jpeg",width =8, height =6, units = "in")  #manuscript size
 

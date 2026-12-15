@@ -128,7 +128,7 @@ group_by(Deployement,Day,Site,Daytime) %>%
 mutate(`R Nighttime 1`=mean(`NAP Hourly`,na.rm=T)*if_else(is.na(Daytime),1,NA)) %>%  # PROBLEM - many negative R values, which isn't physically possible 
 group_by(Deployement,Day,Site) %>%
 mutate(`R Nighttime 2`=mean(`R Nighttime 1`,na.rm=T)) %>%
-mutate(`Daytime R`=mean(`R Nighttime 2`,na.rm=T)*mean(1-as.numeric(Dayfraction),na.rm=T)*24) %>%
+mutate(`Daytime R`=mean(`R Nighttime 2`,na.rm=T)*mean(as.numeric(Dayfraction),na.rm=T)*24) %>%
 mutate(`Day R`=mean(`R Nighttime 2`,na.rm=T)*24)
 
 
@@ -141,27 +141,48 @@ mutate(GPP=`Daily NAP`+`Daytime R`)  # PROBLEM - many negative GPP values, which
 # Step 12.) Calculate NAP -------------------------------------------------
 
 Metabolism_wide <- Metabolism_wide %>% 
-mutate(NAP=GPP-`Day R`) #Is this supposed to be NEP? not NAP
+mutate(NAP=GPP-`Day R`) #
 
 
 
 
+# Step 13.) Convert from cubic meters to square meters --------------------
+
+Metabolism_wide <- Metabolism_wide %>% 
+mutate(`NAP sq meter`=NAP*`Water Depth`) # Multiply by water depth to get sq m
 
 # Daily stats -------------------------------------------------------------
 Daily_metabolism <- Metabolism_wide %>% 
 group_by(Deployement,Treatment,Site,Date) %>%
-summarise(n(),NAP=mean(`NAP`,na.rm=T),GPP=mean(`GPP`,na.rm=T))  
-colnames(Metabolism_wide)
-Metabolism_wide
+summarise(n(),NAP=mean(`NAP`,na.rm=T),GPP=mean(`GPP`,na.rm=T),R=mean(`Day R`,na.rm=T),`NAP sq meter`=mean(`NAP sq meter`,na.rm=T))  
+
+
+write.csv(Metabolism_wide,file="./Data/Metabolism_wide.csv",row.names = F)
 
 # Visualize ---------------------------------------------------------------
 
-#Deployment 1 vs Deployment 2 daily NAP 
-ggplot(Daily_metabolism,aes(Treatment,NAP,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
+
+#Deployment 1 vs Deployment 2 daily R 
+ggplot(Daily_metabolism,aes(Treatment,R,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
+
 
 #Deployment 1 vs Deployment 2 daily NAP 
+ggplot(Daily_metabolism,aes(Treatment,`NAP sq meter`,fill=Deployement))+geom_boxplot(color="black")+theme_bw(base_size = 16)+theme(legend.position = "bottom")+
+scale_fill_manual(values = c("#56C0BFFF", "#D5752DFF"))+labs(y = expression(NAP ~ (g~O^2 ~ m^-2 ~d^-1)),fill="Deployment")
+
+ggsave(plot = last_plot(),filename="./Figures/Daily NAP.jpg",width =7, height =8, units = "in")
+
+#Deployment 1 vs Deployment 2 daily GPP 
 ggplot(Daily_metabolism,aes(Treatment,GPP,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
 
+#Gas Exchange by site
+ggplot(Metabolism_wide,aes(Treatment,`F(g O2 m^-2 h^-1)`,fill=Deployement))+geom_boxplot(color="black")+theme_bw()
+
+#Gas Exchange by hour
+ggplot(filter(Metabolism_wide,Site !="Burn C"),aes(Hour,`F(g O2 m^-2 h^-1)`,fill=Treatment,color=Treatment))+geom_point(color="black",shape=21)+theme_bw()+facet_wrap(~Deployement)+geom_smooth()
+
+#DO by hour
+ggplot(filter(Metabolism_wide,Site !="Burn C"),aes(Hour,DO,fill=Treatment,color=Treatment))+geom_point(color="black",shape=21)+theme_bw()+facet_wrap(~Deployement)+geom_smooth()
 
 
 #Times series Dayfraction
@@ -169,8 +190,6 @@ ggplot(Metabolism_wide,aes(`Date Time`,`Dayfraction`,color=Treatment,fill=Treatm
 geom_point(shape=21)+theme_bw()+#geom_smooth(span=.1)+
 scale_x_datetime(date_breaks="24 hours",date_labels="%a")
 
-#Time series Gas Exchange by site
-ggplot(Metabolism_wide,aes(`Date Time`,`F(g O2 m^-2 h^-1)`,color=Site,fill=Site))+geom_point(shape=21)+theme_bw()
 
 #Time series Gas Exchange by treatment
 ggplot(Metabolism_wide,aes(`Date Time`,`F(g O2 m^-2 h^-1)`,color=Treatment,fill=Treatment))+
@@ -385,13 +404,16 @@ barplot(sigma, las = 2, main = expression(sigma~"(nonlinearity/interactions)"))
 Wetland_metabolism <- function(Sonde_DF,Weather_DF,Mixing_Depth,Wind_factor) {
   
   Weather_DF_tidy <- Weather_DF %>%
-    mutate(`Date Time`=ymd_hms(TIMESTAMP)) %>%
-    filter(`Date Time`>"2026-07-14 14:15:00",`Date Time`<"2026-07-23 14:15:00") %>%
-    mutate(Date=as.Date(`Date Time`, tz = "GMT"),Hour=hour(`Date Time`)) %>%
-    group_by(Date,Hour) %>%
-    summarise(`Wind 10m`=mean(VALUE,na.rm=T)) %>%    #calculate average hourly wind speed 
-    mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "America/New_York")) %>%
-    select(`Date Time`,`Wind 10m`)
+  mutate(`Date Time`=ymd_hms(TIMESTAMP)) %>% 
+  mutate(Date=as.Date(`Date Time`, tz = "UTC"),Hour=hour(`Date Time`)) %>%
+  group_by(Date,Hour) %>%
+  summarise(`Wind 10m`=mean(VALUE,na.rm=T)) %>%    #calculate average hourly wind speed 
+  mutate(`Date Time`=ISOdatetime(year(Date), month(Date), day(Date), Hour, 30, 0, tz =  "UTC")) %>%
+  ungroup() %>%  
+  select(`Date Time`,`Wind 10m`)
+  
+  
+  
   
   #join wind data with metabolism data
   DF1 <- Sonde_DF %>% 
